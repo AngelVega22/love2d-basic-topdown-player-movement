@@ -118,7 +118,13 @@ function Game.mousepressed(x, y)
 end
 
 function Game.mousemoved(x, y)
-    if World then World.mouse = { x = x, y = y } end
+    if World then
+        World.mouse = { x = x, y = y }
+        if World.paused then
+            local i = require('src/Hud').pauseAt(x, y)
+            if i then World.pauseSel = i end
+        end
+    end
 end
 
 function Game.focus(f)

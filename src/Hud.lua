@@ -216,12 +216,16 @@ function Hud.draw(world)
     if world.paused then
         lg.setColor(0, 0, 0, 0.62)
         lg.rectangle("fill", 0, 0, W, H)
-        Ui.text("xl", "PAUSED", 0, 250, W, "center", C.text)
-        Ui.panel(300, 340, 400, 120)
-        local kw = Ui.key("ESC", 330, 366, "m")
-        Ui.text("m", "Resume", 330 + kw + 14, 369, 300, "left")
-        local kw2 = Ui.key("Q", 330, 410, "m")
-        Ui.text("m", "Quit to menu", 330 + kw2 + 14, 413, 300, "left")
+        Ui.text("xl", "PAUSED", 0, 190, W, "center", C.text)
+        for i, it in ipairs(Hud.PAUSE_ITEMS) do
+            local x, y, w, h = Hud.pauseRect(i)
+            local sel = (world.pauseSel or 1) == i
+            Ui.panel(x, y, w, h, { border = sel and C.gold or C.border, line = sel and 3 or 2,
+                fill = sel and { 0.11, 0.13, 0.22 } or C.panel, radius = 8 })
+            Ui.text("m", it.label, x + 24, y + (h - Ui.capHeight("m")) / 2, w - 100, "left", sel and C.gold or C.text)
+            Ui.text("s", it.key, x, y + (h - Ui.capHeight("s")) / 2, w - 24, "right", C.dim)
+        end
+        Ui.text("s", "Coins collected are saved when you leave", 0, 600, W, "center", C.dim)
     end
 
     if world.choices then drawCards(world) end
@@ -232,6 +236,24 @@ end
 ---------------------------------------------------------------------------
 -- Victory (survive WIN_TIME)
 ---------------------------------------------------------------------------
+Hud.PAUSE_ITEMS = {
+    { id = "resume",  label = "Resume",          key = "ESC" },
+    { id = "restart", label = "Restart run",     key = "R" },
+    { id = "hero",    label = "Change hero",     key = "H" },
+    { id = "quit",    label = "Quit game",       key = "Q" },
+}
+
+function Hud.pauseRect(i)
+    return 300, 270 + (i - 1) * 74, 400, 60
+end
+
+function Hud.pauseAt(x, y)
+    for i = 1, #Hud.PAUSE_ITEMS do
+        local rx, ry, rw, rh = Hud.pauseRect(i)
+        if x >= rx and x <= rx + rw and y >= ry and y <= ry + rh then return i end
+    end
+end
+
 function Hud.drawVictory(world)
     lg.setColor(0, 0, 0, 0.74)
     lg.rectangle("fill", 0, 0, W, H)

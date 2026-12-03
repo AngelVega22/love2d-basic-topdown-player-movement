@@ -67,7 +67,7 @@ function World.loadAssets()
     A.slime  = sheet("sprites/enemies/slime.png", 16, 16)
     A.bat    = sheet("sprites/enemies/bat.png", 18, 16)
     A.brute  = sheet("sprites/enemies/brute.png", 26, 26)
-    A.archer = sheet("sprites/enemies/archer.png", 18, 18)
+    A.archer = sheet("sprites/enemies/archer.png", 18, 20)
     A.boar   = sheet("sprites/enemies/boar.png", 28, 20)
     A.gem    = sheet("sprites/fx/gem.png", 10, 10)
     A.gemBig = sheet("sprites/fx/gem_big.png", 14, 14)
@@ -883,16 +883,45 @@ function World.keypressed(key)
     elseif World.over then
         if key == "r" or key == "return" then World.reset()
         elseif key == "escape" and World.onQuit then World.onQuit() end
+    elseif World.paused then
+        local n = #Hud.PAUSE_ITEMS
+        if key == "up" or key == "w" then
+            World.pauseSel = ((World.pauseSel or 1) - 2) % n + 1; Audio.play("select", 0.5)
+        elseif key == "down" or key == "s" then
+            World.pauseSel = (World.pauseSel or 1) % n + 1; Audio.play("select", 0.5)
+        elseif key == "return" or key == "space" then World.pauseAction(Hud.PAUSE_ITEMS[World.pauseSel or 1].id)
+        elseif key == "escape" or key == "p" then World.pauseAction("resume")
+        elseif key == "r" then World.pauseAction("restart")
+        elseif key == "h" then World.pauseAction("hero")
+        elseif key == "q" then World.pauseAction("quit") end
     elseif key == "escape" or key == "p" then
-        World.paused = not World.paused
-    elseif World.paused and key == "q" and World.onQuit then
+        World.paused = true
+        World.pauseSel = 1
+    end
+end
+
+function World.pauseAction(id)
+    if id == "resume" then
         World.paused = false
-        World.onQuit()
+        return
+    end
+    bankRun()
+    World.paused = false
+    if id == "restart" then
+        World.reset()
+    elseif id == "hero" then
+        if World.onQuit then World.onQuit() end
+    elseif id == "quit" then
+        love.event.quit()
     end
 end
 
 function World.mousepressed(x, y)
-    if World.paused then return end
+    if World.paused then
+        local i = Hud.pauseAt(x, y)
+        if i then World.pauseSel = i; World.pauseAction(Hud.PAUSE_ITEMS[i].id) end
+        return
+    end
     if World.victory then World.victory = false; return end
     if World.choices then
         local i = Hud.cardAt(x, y, #World.choices)

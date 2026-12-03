@@ -204,24 +204,27 @@ def bat_frames():
 # SKELETON ARCHER 18x18, 4 frames, faces RIGHT
 # ---------------------------------------------------------------------------
 SK_PAL = {k: hexc(v) for k, v in {
-    "o": "#2a1c2e", "w": "#f6efd9", "b": "#d9cfae", "s": "#a79d82", "d": "#6e6552",
-    "e": "#ff4a4a", "k": "#1b1226", "t": "#9a6a38", "u": "#caa266", "r": "#5a3a1e", "c": "#c9d6e8",
+    "o": "#1b1830", "w": "#f6efd9", "b": "#d9cfae", "s": "#a79d82", "d": "#5a5242",
+    "e": "#ff4a4a", "k": "#1b1226", "t": "#9a6a38", "u": "#caa266", "r": "#c9433a", "c": "#d8e2f0",
+    "G": "#4b9a74", "g": "#33755a", "n": "#234f40", "q": "#6b4a2a", "Q": "#8a6038", "y": "#e8c040",
 }.items()}
 
 SK_BODY = [
     "......oooooo......",
-    ".....owwwwwwo.....",
-    "....owwwwwwwbo....",
-    "....owekwwekwbo...",
-    "....owekwwekwbo...",
-    ".....owwwwwwso....",
+    ".....oGGGGGgo.....",
+    "....oGGggggggo....",
+    "...oGGgwwwwwgno...",
+    "...oGgwwwwwwwgo...",
+    "...oGgwekwwekgo...",
+    "....ogwekwwekwo...",
+    "....onowwwwwono...",
     ".....oowkkwoo.....",
-    "......obwwbo.....",
-    ".....oowbbwoo....",
-    "....oowsbbswo.....",
-    "....obwwssbwo.....",
-    ".....obbsswo......",
-    "......oowwooo.....",
+    "..rq.onGgwwgGno...",
+    ".rqQoGGgbwsbggGo..",
+    ".oqQoGgsbwsbsggo..",
+    "..oQoggybyyyggno..",
+    "...ooGgsbwsbggno..",
+    "....oogdbwsdgnoo..",
 ]
 SK_BOW = [
     ".tt..",
@@ -236,14 +239,17 @@ SK_BOW = [
 SK_LEGS_A = [
     ".....obw..wbo.....",
     ".....odo..odo.....",
+    "....ooqo..oqoo....",
 ]
 SK_LEGS_B = [
     "......obwwbo......",
     "......odoodo......",
+    ".....ooqooqoo.....",
 ]
 SK_LEGS_C = [
     "....owb....bwo....",
     "....odo....odo....",
+    "...ooqo....oqoo...",
 ]
 
 
@@ -255,10 +261,10 @@ def skeleton_frames():
         check("sk body", rows, 18)
         rows = rows + legs
         # re-anchor: feet at bottom (row 17)
-        rows = rows[: 18] if len(rows) >= 18 else rows + ["." * 18] * (18 - len(rows))
-        im = render(rows, SK_PAL, 18, 18)
+        rows = rows[:20] if len(rows) >= 20 else rows + ["." * 18] * (20 - len(rows))
+        im = render(rows, SK_PAL, 18, 20)
         bow = render(SK_BOW, SK_PAL, 5, len(SK_BOW))
-        im.alpha_composite(bow, (12, 4 + bob))
+        im.alpha_composite(bow, (13, 7 + bob))
         frames.append(im)
     return strip(frames)
 
@@ -267,24 +273,23 @@ def skeleton_frames():
 # BOAR 26x20, 4 frames, faces RIGHT
 # ---------------------------------------------------------------------------
 BOAR_PAL = {k: hexc(v) for k, v in {
-    "o": "#2a1a14", "H": "#b0774a", "h": "#8f5a36", "g": "#6f4228", "s": "#4f2d1b",
+    "o": "#2a1a14", "d": "#3a2418", "H": "#b0774a", "h": "#8f5a36", "g": "#6f4228", "s": "#4f2d1b",
     "w": "#ffffff", "m": "#e6c9a0", "t": "#f5f0e0", "e": "#ff5a3c", "k": "#1b120e", "p": "#e79a9a", "n": "#c47c7c",
 }.items()}
 
 BOAR_BODY = [
-    "..o.o.o.o.o...........oo...",
-    ".ososososososo.......ooho...",
-    "oHHhhhhhhhhhhhoo....ohhho...",
-    "oHhhhhhhhhhhhhhhooooohhhhoo.",
-    "ohhhhhhhhhhhhhhhhhhhhhhhhhoo",
-    "ohhhhhhhhhhhhhhhhhhhhhhwkhho",
-    "oghhhgggggghhhhhhhhhhhhhhhmo",
-    "oghgggggggggghhhhhhhhhhhhhmn",
-    "ogggggggggggggghhhhhhhhhmmmo",
-    "osggggggggggggggghhhhhhoomo.",
-    ".osssgggggggggggggghhhhoto..",
-    "..ooosssssgggggggggghhhoto..",
-    "....ooooosssssssssssssooo...",
+    "........o.o.o.o.o...........",
+    ".......odododododo....oo....",
+    "....oooddddddddddddoooosho..",
+    "..ooHHhhhdddddddddhhhoohhoo.",
+    ".oHHhhhhhhhhhhhhhhhhhhhhhhho",
+    "ohhhhhhhhhhhhssshhhhhhwwhhhm",
+    "ohhhhhhhhhhhssgghhhhhhwkhhmm",
+    "oghhhgggghhsssgghhhhhhhhhmmn",
+    "ogghgggggggggssgggghhhhhmmno",
+    "osgggssggggggggggggghhhhhoto",
+    ".osssssssgggggggssssggsssoto",
+    "..ooooossssssssssssssssooo..",
 ]
 BOAR_LEGS = [
     [
@@ -307,11 +312,13 @@ BOAR_LEGS = [
 
 def boar_frames():
     frames = []
-    for i, li in enumerate((0, 1, 2, 1)):
+    for li in (0, 1, 2, 1):
         body = [r.ljust(28, ".")[:28] for r in BOAR_BODY]
-        legs = [r.ljust(28, ".")[:28] for r in BOAR_LEGS[li]]
-        rows = ["." * 28] * 4 + body + legs
-        frames.append(render(rows[:20], BOAR_PAL, 28, 20))
+        l = [r.ljust(28, ".")[:28] for r in BOAR_LEGS[li]]
+        legs = [l[0], l[0], l[1], l[1], l[2]]
+        img = render(["." * 28] * 13 + legs, BOAR_PAL, 28, 20)      # legs first (behind the body)
+        img.alpha_composite(render(body, BOAR_PAL, 28, len(body)), (0, 2))
+        frames.append(img)
     return strip(frames)
 
 
