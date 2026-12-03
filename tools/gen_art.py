@@ -78,7 +78,7 @@ SLIME_TALL = [
     ".oghhhhhhhhhgso.",
     ".ogphhhmmhhpgso.",
     ".ogghhhhhhhgsso.",
-    ".oggggggggggsso.",
+    ".oggsddsggggsso.",
     "..osgggggggssdo.",
     "..oodddsssdddoo.",
     "....oooooooooo..",
@@ -96,7 +96,7 @@ SLIME_MID = [
     ".ohhwkhhhwkhggo.",
     ".oghhhhhhhhhgso.",
     ".ogphhhmmhhpgso.",
-    ".oggggggggggsso.",
+    ".oggsddsggggsso.",
     "..osgggggggssdo.",
     "..oodddsssdddoo.",
     "....oooooooooo..",
@@ -115,7 +115,7 @@ SLIME_SQUAT = [
     "ohhhwkhhhhwkhggo"[:16],
     "oghhhhhhhhhhhgso",
     "ogphhhhmmhhhpgso",
-    "oggggggggggggsso",
+    "ogggsddsgggggsso",
     "osgggggggggggsdo",
     ".oodddsssssdddo.",
     "...oooooooooo...",
@@ -138,20 +138,6 @@ BAT_PAL = {k: hexc(v) for k, v in {
 }.items()}
 
 # Body (centre columns 5..12), drawn once; wings are separate per frame.
-BAT_BODY = [
-    "......o....o......",
-    "......oo..oo......",
-    "......obooboo....."[:18],
-]
-# Frame rows are full 18-wide, hand-drawn.
-BAT_FRAMES = [
-    [  # wings up
-        "..oo............oo",
-        ".occo..oo..oo..occo"[:18],
-        "occdco.obbbbo.ocdcco"[:18],
-    ]
-]
-
 BAT_HALF = {
     "up": [
         "o.......", "oo......", "occo....", "ocdcco..", "oacdcco.", "oabcdcco",
@@ -166,21 +152,18 @@ BAT_HALF = {
         ".ocdoo..", "ocdcbcoo", "oacdcbbc", ".ooabccc", "...ooobb", ".......o",
     ],
 }
-BAT_HEAD = [
-    "o..oo..o",
-    "ooooooo.",
-]
 BAT_BODY = [
-    "oo....oo",
-    "obo..obo",
-    "obaoooabo",
+    "oo.....oo",
+    "opo...opo",
+    "opaoooapo",
     "oaaaaaaao",
-    "oaeaaaeao",
+    "oaeeaeeao",
     "oaaaaaaao",
-    "oaawaawao",
-    ".oaaaaao.",
-    "..odddo..",
-    "...ooo...",
+    "oaawwwaao",
+    ".oabbbao.",
+    "..obbbo..",
+    ".oodddoo.",
+    ".o.o.o.o.",
 ]
 
 
@@ -328,7 +311,7 @@ def boar_frames():
 BR_PAL = {k: hexc(v) for k, v in {
     "o": "#2b0f1b", "H": "#f06a5a", "h": "#d94a45", "g": "#b0343a", "s": "#842430",
     "d": "#5a1828", "t": "#fff1d0", "y": "#ffd34d", "k": "#1b0a10", "m": "#e0b090",
-    "b": "#7a5a3a", "v": "#3b2a22",
+    "b": "#7a5a3a", "v": "#3b2a22", "S": "#b8c2d4", "Z": "#6a7590", "f": "#7a5438", "F": "#a07850", "T": "#fff1d0",
 }.items()}
 
 BR_BODY = [
@@ -346,32 +329,42 @@ BR_BODY = [
     ".....ooooggsssssssggoooo....",
 ]
 BR_TORSO_A = [
-    "...ooHHHooHhhhhhhhhooHHhoo..",
-    "..oHHhhhhoghhhhhhhhhohhhhgo.",
-    "..ohhhhhgoggvvvvvvvggohhhggo",
-    "..ohhhhggoggvbbbbbvgsoghhggo",
-    "..oghhggsoggvvvvvvvgsoggggso",
-    "..osgggssoggggggggggsossggso",
-    "...oossooosgggggggssooosoo..",
-    ".....oo..oosssggsssoo.oo....",
+    "....oSSSooHhhhhhhhhhhooSSSo.",
+    "...oSSZZSoghhhhhhhhhhgoSZZSo",
+    "...oSZZZZoghhshhhshhhgoZZZSo",
+    "...oZZooZoghhshhhshhhgoZooZo",
+    "..ohhhhhhogghhhhhhhhggohhhhho",
+    "..ohHhhhhogsssssssssgsohhhhgo",
+    "..oyyyyyyoggsssbsssgssoyyyyyo",
+    "..oyZZyZyoggoooTtooggsoyZyyZyo",
+    "..ohhhhhhoggfffFfffgso hhhhho",
+    "..ogggggsoogfFfffFfgsoogggggo",
+    "..osssssoo.offfffffo.ooosssso",
+    "...ooooo....offfffo....oooo..",
 ]
 BR_LEGS_A = [
-    "......oggo......oggo........"[:28],
-    "......oggso....osggo........"[:28],
-    "......ooooo....ooooo........"[:28],
+    "......oggo......oggo........",
+    "......oggso....osggo........",
+    "......ossso....osssso.......",
+    ".....ooooooo..oooooo........",
+]
+BR_LEGS_B = [
+    "......oggso....oggo.........",
+    "......oggo.....osggo........",
+    ".....osssso....osssso.......",
+    ".....oooooo...ooooooo.......",
 ]
 
 
 def brute_frames():
-    # the brute is hand-drawn on a 28-wide grid then centred into 26x26
     frames = []
     for i in range(4):
         head = [r.ljust(28, ".")[:28] for r in BR_BODY]
-        torso = [r.ljust(28, ".")[:28] for r in BR_TORSO_A]
-        legs = [r.ljust(28, ".")[:28] for r in BR_LEGS_A]
+        torso = [(r[1:] if len(r) > 28 and r[0] == "." else r).replace(" ", "h").ljust(28, ".")[:28] for r in BR_TORSO_A]
+        legs = [r.ljust(28, ".")[:28] for r in (BR_LEGS_A if i in (0, 2) else BR_LEGS_B)]
         bob = 1 if i in (1, 3) else 0
-        rows = ["." * 28] * (0 + bob) + head + torso + legs
-        im = render(rows[:26], BR_PAL, 28, 26).crop((1, 0, 27, 26))
+        rows = ["." * 28] * bob + head + torso + legs
+        im = render(rows[:28], BR_PAL, 28, 28).crop((1, 0, 27, 28))
         frames.append(im)
     return strip(frames)
 
@@ -478,6 +471,73 @@ def tree_sheet():
     return render(rows, TREE_PAL, 32, 40)
 
 
+
+# ---------------------------------------------------------------------------
+# DECOR  16x16 props scattered on the ground (8 frames)
+# ---------------------------------------------------------------------------
+DEC_PAL = {k: hexc(v) for k, v in {
+    "o": "#1a2a1e", "L": "#c9d0dc", "H": "#aab2c2", "h": "#8890a2", "g": "#6a7286", "s": "#4e566a", "d": "#3a4054",
+    "m": "#5fae52", "M": "#3f8f3c",
+    "R": "#e0483f", "r": "#a8302e", "w": "#ffffff", "c": "#f0e2c0", "C": "#c9b88e",
+    "y": "#ffd34d", "Y": "#e0a22b", "p": "#f58fb4", "P": "#d4608f", "b": "#6aa8ff", "B": "#3d72d6",
+    "G": "#4aa653", "n": "#2f7d3a", "N": "#1f5a2b", "e": "#d8433b", "t": "#8a5a34", "T": "#5e3a20",
+    "l": "#a97a48",
+}.items()}
+
+DECOR = {
+    "flower_red": [
+        "................", "................", "................", "......ooo.......",
+        ".....oRRRo......", "....oRRyRRo.....", ".....oRRRo......", "......oMo.......",
+        "......oMo.oo....", ".....ooMooMMo...", "....oMMMMMMo....", "................",
+    ],
+    "flower_yellow": [
+        "................", "................", "................", ".....oo.oo......",
+        "....oYyooyYo....", ".....oyyyyo.....", "....oYyooyYo....", ".....oo.oMo.....",
+        ".......oMo......", "....oo.oMo.oo...", "...oMMoMMoMMo...", "................",
+    ],
+    "flower_blue": [
+        "................", "................", "................", "......oo........",
+        ".....obbo.......", "....obBbbbo.....", ".....obbBo......", "......oMo.......",
+        ".....ooMooo.....", "....oMMMMMMMo...", "................", "................",
+    ],
+    "daisy": [
+        "................", "................", ".......ooo......", "...oo.owwwo.....",
+        "..owwoowywwo....", "..owwwowwwwo....", "...oo..oMoo.....", "......oMMo......",
+        ".....oMMo.oo....", "....oMMMMoMMo...", "................", "................",
+    ],
+    "tuft": [
+        "................", "................", "................", "......o..o......",
+        ".....oMo.oMo....", "..o..oMo.oMo.o..", ".oMo.oGMooGMoMo.", ".oMGooGMMoGMGMo.",
+        "..oMGoGGMGGMMo..", "...oMGGGGGGMo...", "....ooMMMMoo....", ".....oooooo.....",
+    ],
+    "rock": [
+        "................", "................", "......oooooo....", "....ooLLHHHoo...",
+        "...oLLHHhhhhso..", "..oLHHhhhhhhgso.", "..oHhhhhmmhhgso.", ".oHhhhhhmMhgggso",
+        ".ohhhhhhhhggggso", ".oggggggggggssdo", "..osssssssssddo.", "...oooooooooooo.",
+    ],
+    "mushroom": [
+        "................", "................", "....oooo........", "..ooRRRRoo......",
+        ".oRRwwRRRRo..oo.", "oRRwwRRRwRRo.oRRo", "oRRRRRRwwRRo.oRRo"[:16], "orrrrrrrrrro..oo.",
+        ".oocccccoo.ooco.", "...occcco...occo", "...occCco...oCCo", "....ooooo....ooo",
+    ],
+    "bush": [
+        "................", "....oooooo......", "..ooGGGGGGoo....", ".oGGGnGGGGGGo...",
+        "oGGnnGGGeGGGGoo.", "oGnnnGGGGGnGGGGo", "oGGnnnGGGnnnGeGo", "onGGnnnnnnnnGGGo",
+        ".onnnnNNNNnnnno.", "..oonNNNNNNnoo..", "....oooooooo....", "................",
+    ],
+}
+DECOR_ORDER = ["flower_red", "flower_yellow", "tuft", "rock", "mushroom", "bush", "flower_blue", "daisy"]
+
+
+def decor_sheet():
+    frames = []
+    for name in DECOR_ORDER:
+        rows = [(r[:12] + "." * 4 if name == "mushroom" else r).ljust(16, ".")[:16] for r in DECOR[name]]
+        rows = ["." * 16] * (16 - 1 - len(rows)) + rows + ["." * 16]   # sit on row 14
+        frames.append(render(rows, DEC_PAL, 16, 16))
+    return strip(frames)
+
+
 def main():
     slime_frames().save(out("sprites", "enemies", "slime.png"))
     bat_frames().save(out("sprites", "enemies", "bat.png"))
@@ -486,6 +546,7 @@ def main():
     brute_frames().save(out("sprites", "enemies", "brute.png"))
     ground_sheet().save(out("sprites", "world", "ground.png"))
     tree_sheet().save(out("sprites", "world", "tree.png"))
+    decor_sheet().save(out("sprites", "world", "decor.png"))
     print("hand-drawn sprites written")
 
 
