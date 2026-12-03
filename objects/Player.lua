@@ -72,7 +72,7 @@ function player.update(dt)
         player.isJumping = true
         player.jumpTimer = 0
         player.jumpCd = 1.5
-        require('src/Audio').play('dodge', 0.9)
+        require("src/Audio").play("dodge", 0.9)
     end
 
     -- Lógica de salto

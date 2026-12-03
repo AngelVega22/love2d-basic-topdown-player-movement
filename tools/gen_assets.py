@@ -445,6 +445,8 @@ if __name__ == "__main__":
     import gen_player
     gen_player.main()
     make_sprites()
+    import gen_extra
+    gen_extra.main()
     make_sfx()
     make_music()
     print("assets generated")

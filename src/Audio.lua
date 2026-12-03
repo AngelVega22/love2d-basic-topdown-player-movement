@@ -8,7 +8,7 @@ local Audio = {
     muted = false,
 }
 
-local NAMES = { "shoot", "hit", "kill", "pickup", "levelup", "hurt", "dodge", "nova", "gameover", "select" }
+local NAMES = { "shoot", "hit", "kill", "pickup", "levelup", "hurt", "dodge", "nova", "gameover", "select", "zap", "whoosh", "coin", "heal", "buy", "deny", "revive" }
 local MIN_GAP = { shoot = 0.05, hit = 0.04, kill = 0.03, pickup = 0.025, hurt = 0.2 }
 local POOL = 4
 

@@ -34,7 +34,19 @@ PALS = {
         tw=4, robe=hexc("#c8432a"), robe_d=hexc("#8f2a18"), robe_l=hexc("#ee7440"),
         trim=hexc("#f7c14a"), pants=hexc("#3a2b36"), pants_d=hexc("#2e222b"),
         boots=hexc("#241a20"), hair=hexc("#f0661f"), hair_l=hexc("#ffc23a"),
-        scarf=hexc("#ffd24a"), scarf_d=hexc("#d9a02a"), **SKIN),
+        scarf=hexc("#ffd24a"), scarf_d=hexc("#d9a02a"),
+        fire=hexc("#ff8a2e"), fire_l=hexc("#fff0a0"), fire_t=hexc("#ffc23a"), **SKIN),
+    "druid": dict(
+        base="arcane", tw=4, robe=hexc("#3f9a4a"), robe_d=hexc("#2b6e35"), robe_l=hexc("#86dc78"),
+        trim=hexc("#e0b24a"), pants=hexc("#5a4a2a"), pants_d=hexc("#493b21"),
+        boots=hexc("#4a3420"), hair=hexc("#d9923a"), staff=hexc("#7a5a2b"),
+        orb=hexc("#a6f06f"), orb_l=hexc("#f4ffd8"), **SKIN),
+    "storm": dict(
+        base="pyro", tw=4, robe=hexc("#3b4fb8"), robe_d=hexc("#2a3a8c"), robe_l=hexc("#7f93f0"),
+        trim=hexc("#ffe14d"), pants=hexc("#262c52"), pants_d=hexc("#1d2242"),
+        boots=hexc("#171a33"), hair=hexc("#4fc3ff"), hair_l=hexc("#eafaff"),
+        scarf=hexc("#f4f7ff"), scarf_d=hexc("#b9c4e8"),
+        fire=hexc("#4fc3ff"), fire_l=hexc("#eafaff"), fire_t=hexc("#ffe14d"), **SKIN),
     "warden": dict(
         tw=5, robe=hexc("#a3b1c4"), robe_d=hexc("#6f7d94"), robe_l=hexc("#dbe5f2"),
         trim=hexc("#f2c14a"), pants=hexc("#7d8ba2"), pants_d=hexc("#5a667b"),
@@ -299,10 +311,10 @@ def draw_props(d, cls, pal, face, p, tb, bt, hands):
     elif cls == "pyro":
         hx, hy = hands["hand"]
         fy = hy - 3
-        R(d, hx, fy - 1, hx + 2, fy + 1, hexc("#ff8a2e"))
-        R(d, hx + 1, fy, hx + 1, fy + 1, hexc("#fff0a0"))
-        P(d, hx + 1, fy - 2 - (t % 2), hexc("#ff8a2e"))
-        P(d, hx, fy - 2, hexc("#ffc23a")) if t % 2 else P(d, hx + 2, fy - 2, hexc("#ffc23a"))
+        R(d, hx, fy - 1, hx + 2, fy + 1, pal["fire"])
+        R(d, hx + 1, fy, hx + 1, fy + 1, pal["fire_l"])
+        P(d, hx + 1, fy - 2 - (t % 2), pal["fire"])
+        P(d, hx, fy - 2, pal["fire_t"]) if t % 2 else P(d, hx + 2, fy - 2, pal["fire_t"])
     else:
         s, sd = pal["shield"], pal["shield_d"]
         if face == "front":
@@ -345,6 +357,7 @@ def draw_scarf(d, pal, face, p, tb):
 # --------------------------------------------------------------------------
 def render(cls, face, p):
     pal = PALS[cls]
+    cls = pal.get("base", cls)
     im = Image.new("RGBA", (80, 80), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     tb = 38 + p["dy"] + p["s"]
