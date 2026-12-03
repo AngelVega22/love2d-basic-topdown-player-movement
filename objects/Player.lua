@@ -3,8 +3,11 @@ player = {}
 function player.load(sprites, anims)
     player.x = 500
     player.y = 300
-    player.baseSpeed = 50
-    player.runSpeed = 250
+    player.baseSpeed = 200
+    player.runSpeed = 200
+    player.speedMul = 1
+    player.jumpCd = 0
+    player.hp, player.maxHp, player.invuln = 100, 100, 0
 
     player.sprites = sprites
     player.animations = anims
@@ -30,7 +33,7 @@ function player.update(dt)
     local spacePressed = love.keyboard.isDown("space")
     player.running = love.keyboard.isDown("lshift", "rshift")
 
-    local currentSpeed = player.running and player.runSpeed or player.baseSpeed
+    local currentSpeed = (player.running and player.runSpeed or player.baseSpeed) * player.speedMul
 
     -- Movimiento horizontal
     if love.keyboard.isDown("right", "d") then
@@ -55,17 +58,20 @@ function player.update(dt)
     player.moving = moveX ~= 0 or moveY ~= 0
 
     if player.moving then
-        player.x = player.x + moveX * currentSpeed * dt
-        player.y = player.y + moveY * currentSpeed * dt
+        local len = math.sqrt(moveX * moveX + moveY * moveY)
+        player.x = player.x + moveX / len * currentSpeed * dt
+        player.y = player.y + moveY / len * currentSpeed * dt
         player.facing = newFacing or player.facing
     end
 
     local key = player.facing
 
     -- Saltar si se presionó espacio y no está saltando
-    if spacePressed and not player.isJumping then
+    player.jumpCd = math.max(0, player.jumpCd - dt)
+    if spacePressed and not player.isJumping and player.jumpCd <= 0 then
         player.isJumping = true
         player.jumpTimer = 0
+        player.jumpCd = 1.5
     end
 
     -- Lógica de salto
@@ -75,6 +81,12 @@ function player.update(dt)
         -- Animación de salto
         player.spriteSheet = player.sprites.jump
         player.animation = player.animations[key .. "Jump"]
+
+        -- Dodge: dash forward while jumping
+        local dashX = (player.facing == "side") and player.direction or 0
+        local dashY = (player.facing == "down") and 1 or ((player.facing == "up") and -1 or 0)
+        player.x = player.x + dashX * 330 * dt
+        player.y = player.y + dashY * 330 * dt
 
         -- Terminar salto al completar duración
         if player.jumpTimer >= player.jumpDuration then

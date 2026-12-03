@@ -55,3 +55,10 @@ A basic and extensible template for 2D top-down player movement using [LÖVE (Lo
  love .
 `
  
+---
+
+## Survivors mode
+
+The template now includes a survivors-like prototype (`src/World.lua`): auto-attacking weapons
+(Magic Bolt, Orbiting Orbs, Nova), three enemy types, XP gems, level-up choices (keys 1-3 or click),
+a dodge on Space with i-frames, and a persisted best time. Press R to retry after dying.

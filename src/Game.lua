@@ -1,5 +1,6 @@
 local Game = {}
-Game.font = love.graphics.newFont("fonts/pixeled.ttf", 16)
+local World
+Game.font = love.graphics.newFont("fonts/Pixeled.ttf", 16)
 
 local loading = true
 local loadingTime = 0
@@ -51,6 +52,8 @@ function Game.loadAssets()
  
 
     player.load(playerSprites, animations)
+    World = require('src/World')
+    World.reset()
 end
 
 function Game.update(dt)
@@ -60,7 +63,7 @@ function Game.update(dt)
             loading = false
         end
     else
-        player.update(dt)
+        World.update(dt)
     end
 end
 
@@ -68,9 +71,17 @@ function Game.draw()
     if loading then
         Game.drawLoadingBar()
     else
-        player.draw()
-        player.debugDraw()
+        World.draw(Game.font)
     end
+end
+
+function Game.keypressed(key)
+    if key == 'escape' then love.event.quit() end
+    if not loading then World.keypressed(key) end
+end
+
+function Game.mousepressed(x, y)
+    if not loading then World.mousepressed(x, y) end
 end
 
 function Game.drawLoadingBar()

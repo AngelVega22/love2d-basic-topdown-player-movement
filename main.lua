@@ -11,3 +11,11 @@ end
 function love.draw()
     Game.draw()
 end
+
+function love.keypressed(key)
+    Game.keypressed(key)
+end
+
+function love.mousepressed(x, y)
+    Game.mousepressed(x, y)
+end
