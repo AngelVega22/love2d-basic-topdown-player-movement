@@ -37,4 +37,4 @@ See https://love2d.org/wiki/Game_Distribution to make Windows/macOS/Linux execut
 pip install pillow numpy
 python3 tools/gen_assets.py
 ```
-Generators are deterministic: `gen_assets.py` (world, enemies, fx, UI, audio), `gen_player.py` (heroes), `gen_extra.py` (extras).
+Run `python3 tools/gen_art.py` afterwards: it redraws enemies, trees and ground from hand-authored pixel maps (edit the character maps in that file to change any sprite). `gen_assets.py` makes the rest and the audio; `gen_player.py` the heroes.
