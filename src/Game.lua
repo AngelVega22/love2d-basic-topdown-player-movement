@@ -1,6 +1,10 @@
 local Game = {}
 local World
 Game.font = love.graphics.newFont("fonts/Pixeled.ttf", 16)
+Game.fontBig = love.graphics.newFont("fonts/Pixeled.ttf", 44)
+Game.font:setLineHeight(0.6)
+local Menu
+local state = "menu"
 
 local loading = true
 local loadingTime = 0
@@ -55,6 +59,8 @@ function Game.loadAssets()
     World = require('src/World')
     World.loadAssets()
     World.reset()
+    Menu = require('src/Menu')
+    World.onQuit = function() state = 'menu' end
 end
 
 function Game.update(dt)
@@ -63,6 +69,8 @@ function Game.update(dt)
         if loadingTime >= loadingDuration then
             loading = false
         end
+    elseif state == 'menu' then
+        Menu.update(dt)
     else
         World.update(dt)
     end
@@ -71,18 +79,33 @@ end
 function Game.draw()
     if loading then
         Game.drawLoadingBar()
+    elseif state == 'menu' then
+        Menu.draw(World, Game.font, Game.fontBig)
     else
-        World.draw(Game.font)
+        World.draw(Game.font, Game.fontBig)
     end
 end
 
+local function start(i)
+    World.reset(World.CHARS[i])
+    require('src/Audio').play('select', 1)
+    state = 'play'
+end
+
 function Game.keypressed(key)
-    if key == 'escape' then love.event.quit() end
-    if not loading then World.keypressed(key) end
+    if loading then return end
+    if key == 'm' then require('src/Audio').toggleMute() end
+    if state == 'menu' then
+        if key == 'escape' then love.event.quit() end
+        Menu.keypressed(key, start)
+    else
+        World.keypressed(key)
+    end
 end
 
 function Game.mousepressed(x, y)
-    if not loading then World.mousepressed(x, y) end
+    if loading then return end
+    if state == 'menu' then Menu.mousepressed(x, y, start) else World.mousepressed(x, y) end
 end
 
 function Game.drawLoadingBar()
