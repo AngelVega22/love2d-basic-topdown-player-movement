@@ -1,15 +1,17 @@
 -- Survivors-like core: enemies, auto weapons, XP, level-up choices, HUD.
 local World = {}
 
+local Audio = require('src/Audio')
 local lg = love.graphics
+local A = {}
 local W, H = 1000, 760
 local TILE = 64
 local PLAYER_R = 18
 
 local TYPES = {
-    slime = { hp = 12, speed = 62,  dmg = 8,  r = 14, xp = 1, color = { 0.30, 0.85, 0.40 } },
-    bat   = { hp = 6,  speed = 135, dmg = 5,  r = 10, xp = 1, color = { 0.70, 0.45, 0.95 } },
-    brute = { hp = 70, speed = 48,  dmg = 18, r = 26, xp = 6, color = { 0.90, 0.30, 0.30 } },
+    slime = { sprite = 'slime', scale = 3, fps = 7, hp = 12, speed = 62,  dmg = 8,  r = 14, xp = 1, color = { 0.30, 0.85, 0.40 } },
+    bat   = { sprite = 'bat', scale = 3, fps = 14, hp = 6,  speed = 135, dmg = 5,  r = 10, xp = 1, color = { 0.70, 0.45, 0.95 } },
+    brute = { sprite = 'brute', scale = 3, fps = 5, hp = 70, speed = 48,  dmg = 18, r = 26, xp = 6, color = { 0.90, 0.30, 0.30 } },
 }
 
 local function dist(ax, ay, bx, by)
@@ -67,6 +69,39 @@ local function rollChoices()
 end
 
 ---------------------------------------------------------------------------
+-- Assets
+---------------------------------------------------------------------------
+local function sheet(path, fw, fh)
+    local img = lg.newImage(path)
+    img:setFilter("nearest", "nearest")
+    local quads = {}
+    for i = 0, math.floor(img:getWidth() / fw) - 1 do
+        quads[#quads + 1] = lg.newQuad(i * fw, 0, fw, fh, img:getDimensions())
+    end
+    return { img = img, quads = quads, fw = fw, fh = fh }
+end
+
+local function frame(s, i, x, y, rot, sx, sy)
+    local q = s.quads[i % #s.quads + 1]
+    lg.draw(s.img, q, x, y, rot or 0, sx or 1, sy or sx or 1, s.fw / 2, s.fh / 2)
+end
+
+function World.loadAssets()
+    Audio.load()
+    A.slime  = sheet("sprites/enemies/slime.png", 16, 16)
+    A.bat    = sheet("sprites/enemies/bat.png", 18, 16)
+    A.brute  = sheet("sprites/enemies/brute.png", 26, 26)
+    A.gem    = sheet("sprites/fx/gem.png", 10, 10)
+    A.gemBig = sheet("sprites/fx/gem_big.png", 14, 14)
+    A.bolt   = sheet("sprites/fx/bolt.png", 20, 10)
+    A.orb    = sheet("sprites/fx/orb.png", 16, 16)
+    A.ground = sheet("sprites/world/ground.png", 32, 32)
+    A.decor  = sheet("sprites/world/decor.png", 16, 16)
+    A.vignette = lg.newImage("sprites/world/vignette.png")
+    A.vignette:setFilter("linear", "linear")
+end
+
+---------------------------------------------------------------------------
 -- Setup
 ---------------------------------------------------------------------------
 local function loadBest()
@@ -80,6 +115,8 @@ end
 
 function World.reset()
     World.enemies, World.shots, World.gems, World.texts, World.rings = {}, {}, {}, {}, {}
+    World.parts = {}
+    World.chain, World.chainT = 0, 0
     World.time, World.kills = 0, 0
     World.spawnTimer = 0.5
     World.level, World.xp, World.xpNext, World.pending = 1, 0, 5, 0
@@ -101,6 +138,9 @@ function World.reset()
     player.invuln = 0
     player.speedMul = 1
     player.jumpCd = 0
+
+    Audio.setMusicVolume(1)
+    Audio.playMusic()
 end
 
 ---------------------------------------------------------------------------
@@ -120,7 +160,7 @@ local function spawnEnemy()
         x = player.x + math.cos(a) * 660,
         y = player.y + math.sin(a) * 660,
         hp = def.hp * scale, r = def.r, flash = 0, orbitCd = 0,
-        wob = love.math.random() * 6,
+        wob = love.math.random() * 6, face = 1,
     }
 end
 
@@ -129,13 +169,29 @@ local function addText(x, y, txt, color)
     World.texts[#World.texts + 1] = { x = x, y = y, txt = txt, t = 0.6, color = color }
 end
 
+local function burst(x, y, color, n, speed)
+    for _ = 1, n do
+        if #World.parts > 300 then return end
+        local a, v = love.math.random() * math.pi * 2, speed * (0.4 + love.math.random() * 0.8)
+        World.parts[#World.parts + 1] = {
+            x = x, y = y, vx = math.cos(a) * v, vy = math.sin(a) * v,
+            t = 0.35 + love.math.random() * 0.25, max = 0.6, color = color,
+            size = 2 + love.math.random(0, 2),
+        }
+    end
+end
+
 local function damageEnemy(e, dmg)
     dmg = dmg * World.stat.damage
     e.hp = e.hp - dmg
     e.flash = 0.1
     addText(e.x, e.y - e.r, tostring(math.floor(dmg)))
+    burst(e.x, e.y, { 1, 1, 1 }, 2, 90)
+    Audio.play('hit', 0.7)
     if e.hp <= 0 and not e.dead then
         e.dead = true
+        burst(e.x, e.y, e.def.color, 9, 170)
+        Audio.play('kill', 0.9)
         World.kills = World.kills + 1
         World.gems[#World.gems + 1] = { x = e.x, y = e.y, v = e.def.xp }
     end
@@ -162,6 +218,7 @@ local function updateBolt(dt)
     local target = nearestEnemy(520)
     if not target then return end
     b.t = 0.85 * World.stat.cooldown
+    Audio.play('shoot', 0.8)
 
     local base = math.atan2(target.y - player.y, target.x - player.x)
     local n = b.lvl
@@ -171,7 +228,7 @@ local function updateBolt(dt)
         World.shots[#World.shots + 1] = {
             x = player.x, y = player.y,
             vx = math.cos(a) * 520, vy = math.sin(a) * 520,
-            dmg = 8 + b.lvl * 2, pierce = 1 + math.floor(b.lvl / 3),
+            ang = a, dmg = 8 + b.lvl * 2, pierce = 1 + math.floor(b.lvl / 3),
             life = 1.4, hit = {},
         }
     end
@@ -230,6 +287,8 @@ local function updateNova(dt)
     n.t = n.t - dt
     if n.t > 0 then return end
     n.t = 3.2 * World.stat.cooldown
+    Audio.play('nova', 1)
+    World.shake = math.max(World.shake, 5)
     local radius = 110 + n.lvl * 18
     local dmg = 14 + n.lvl * 5
     World.rings[#World.rings + 1] = { x = player.x, y = player.y, r = 10, max = radius, t = 0.35 }
@@ -253,11 +312,15 @@ local function gainXp(v)
         World.level = World.level + 1
         World.xpNext = math.floor(World.xpNext * 1.3 + 3)
         World.pending = World.pending + 1
+        Audio.play('levelup', 1)
     end
 end
 
 local function die()
     World.over = true
+    Audio.play('gameover', 1)
+    Audio.setMusicVolume(0.3)
+    Audio.setMusicPitch(0.8)
     if World.time > World.best then
         World.best = World.time
         World.newBest = true
@@ -296,9 +359,15 @@ function World.update(dt)
         e.orbitCd = math.max(0, e.orbitCd - dt)
         local dx, dy = player.x - e.x, player.y - e.y
         local d = math.max(1, math.sqrt(dx * dx + dy * dy))
+        if math.abs(dx) > 2 then e.face = dx > 0 and 1 or -1 end
         e.x = e.x + dx / d * e.def.speed * dt
         e.y = e.y + dy / d * e.def.speed * dt
     end
+
+    -- music gets a little faster the longer you survive
+    Audio.setMusicPitch(1 + math.min(0.15, World.time / 4000))
+    World.chainT = World.chainT - dt
+    if World.chainT <= 0 then World.chain = 0 end
 
     -- weapons
     updateBolt(dt)
@@ -313,6 +382,8 @@ function World.update(dt)
                 player.hp = player.hp - e.def.dmg
                 player.invuln = 0.7
                 World.shake = 8
+                Audio.play('hurt', 1)
+                burst(player.x, player.y, { 1, 0.3, 0.3 }, 10, 200)
                 break
             end
         end
@@ -328,6 +399,9 @@ function World.update(dt)
         end
         if d < 14 then
             gainXp(g.v)
+            World.chain = math.min(World.chain + 1, 12)
+            World.chainT = 0.35
+            Audio.play('pickup', 0.6, 1 + World.chain * 0.06)
             table.remove(World.gems, i)
         end
     end
@@ -343,6 +417,13 @@ function World.update(dt)
         t.t = t.t - dt
         t.y = t.y - 35 * dt
         if t.t <= 0 then table.remove(World.texts, i) end
+    end
+    for i = #World.parts, 1, -1 do
+        local p = World.parts[i]
+        p.t = p.t - dt
+        p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+        p.vx, p.vy = p.vx * 0.92, p.vy * 0.92
+        if p.t <= 0 then table.remove(World.parts, i) end
     end
     for i = #World.rings, 1, -1 do
         local r = World.rings[i]
@@ -365,10 +446,12 @@ local function pick(i)
     local u = World.choices and World.choices[i]
     if not u then return end
     u.apply()
+    Audio.play('select', 1)
     World.choices = nil
 end
 
 function World.keypressed(key)
+    if key == 'm' then Audio.toggleMute() end
     if World.choices then
         local n = tonumber(key)
         if n then pick(n) end
@@ -391,36 +474,61 @@ end
 ---------------------------------------------------------------------------
 -- Draw
 ---------------------------------------------------------------------------
+local bit = require('bit')
+
+local function hash(x, y)
+    local h = bit.band(bit.bxor(x * 73856093, y * 19349663), 0x7fffffff)
+    h = (h * 48271) % 2147483647
+    h = bit.bxor(h, bit.rshift(h, 16))
+    return bit.band(h, 0x7fffffff)
+end
+
+local TILE_SCALE = TILE / 32
+
 local function drawBackground()
     local x0 = math.floor((World.cam.x - W / 2) / TILE) - 1
     local y0 = math.floor((World.cam.y - H / 2) / TILE) - 1
-    for tx = x0, x0 + math.ceil(W / TILE) + 2 do
-        for ty = y0, y0 + math.ceil(H / TILE) + 2 do
-            local v = (tx + ty) % 2 == 0 and 0.16 or 0.19
-            -- cheap deterministic grass speckle
-            local h = (tx * 73856093 + ty * 19349663) % 11
-            if h == 0 then v = v + 0.03 end
-            lg.setColor(v * 0.7, v * 1.15, v * 0.7)
-            lg.rectangle("fill", tx * TILE, ty * TILE, TILE, TILE)
+    local nx, ny = math.ceil(W / TILE) + 2, math.ceil(H / TILE) + 2
+    lg.setColor(1, 1, 1)
+    for tx = x0, x0 + nx do
+        for ty = y0, y0 + ny do
+            local h = hash(tx, ty)
+            local v = h % 100
+            local idx = (v < 55) and 0 or (v < 80) and 1 or (v < 95) and 2 or 3
+            lg.draw(A.ground.img, A.ground.quads[idx + 1], tx * TILE, ty * TILE, 0, TILE_SCALE, TILE_SCALE)
+        end
+    end
+end
+
+local function drawDecor()
+    local x0 = math.floor((World.cam.x - W / 2) / TILE) - 1
+    local y0 = math.floor((World.cam.y - H / 2) / TILE) - 1
+    local nx, ny = math.ceil(W / TILE) + 2, math.ceil(H / TILE) + 2
+    lg.setColor(1, 1, 1)
+    for tx = x0, x0 + nx do
+        for ty = y0, y0 + ny do
+            local h = hash(tx + 1000, ty - 1000)
+            if h % 100 < 14 then
+                local k = bit.rshift(h, 8) % #A.decor.quads
+                local ox = (bit.rshift(h, 12) % 40) + 12
+                local oy = (bit.rshift(h, 18) % 40) + 12
+                lg.draw(A.decor.img, A.decor.quads[k + 1], tx * TILE + ox, ty * TILE + oy, 0, 3, 3, 8, 8)
+            end
         end
     end
 end
 
 local function drawEnemy(e)
-    local c = e.def.color
-    if e.flash > 0 then lg.setColor(1, 1, 1) else lg.setColor(c[1], c[2], c[3]) end
-    local bob = math.sin(World.time * 8 + e.wob) * 2
-    if e.kind == "slime" then
-        lg.ellipse("fill", e.x, e.y + bob, e.r, e.r * 0.85)
-    elseif e.kind == "bat" then
-        local f = math.sin(World.time * 20 + e.wob) * 5
-        lg.polygon("fill", e.x - e.r - 4, e.y - f, e.x, e.y + 4, e.x + e.r + 4, e.y - f, e.x, e.y - 6)
-    else
-        lg.rectangle("fill", e.x - e.r, e.y - e.r + bob, e.r * 2, e.r * 2, 6, 6)
-    end
-    lg.setColor(0, 0, 0)
-    lg.circle("fill", e.x - e.r * 0.35, e.y - e.r * 0.2 + bob, 2.5)
-    lg.circle("fill", e.x + e.r * 0.35, e.y - e.r * 0.2 + bob, 2.5)
+    local def = e.def
+    local s = A[def.sprite]
+    local fi = math.floor(World.time * def.fps + e.wob)
+    if e.flash > 0 then lg.setColor(2, 2, 2) else lg.setColor(1, 1, 1) end
+    lg.setColor(1, 1, 1)
+    -- shadow
+    lg.setColor(0, 0, 0, 0.25)
+    lg.ellipse("fill", e.x, e.y + e.r * 0.8, e.r * 0.9, e.r * 0.3)
+    if e.flash > 0 then lg.setColor(1, 0.7, 0.7) else lg.setColor(1, 1, 1) end
+    frame(s, fi, e.x, e.y, 0, def.scale * e.face, def.scale)
 end
 
 local function bar(x, y, w, h, frac, r, g, b)
@@ -487,33 +595,44 @@ function World.draw(font)
     lg.translate(math.floor(W / 2 - World.cam.x + sx), math.floor(H / 2 - World.cam.y + sy))
 
     drawBackground()
+    drawDecor()
 
     for _, g in ipairs(World.gems) do
-        lg.setColor(0.4, 0.8, 1)
-        lg.polygon("fill", g.x, g.y - 6, g.x + 5, g.y, g.x, g.y + 6, g.x - 5, g.y)
+        lg.setColor(1, 1, 1)
+        local big = g.v >= 5
+        local bob = math.sin(World.time * 4 + g.x) * 2
+        frame(big and A.gemBig or A.gem, math.floor(World.time * 6 + g.x), g.x, g.y + bob, 0, 2)
     end
 
-    for _, e in ipairs(World.enemies) do drawEnemy(e) end
+    -- y-sorted: enemies behind the player first, then the player, then the rest
+    for _, e in ipairs(World.enemies) do
+        if e.y <= player.y then drawEnemy(e) end
+    end
 
-    -- shadow + player
     lg.setColor(0, 0, 0, 0.3)
     lg.ellipse("fill", player.x, player.y + 38, 24, 8)
     local blink = (player.invuln > 0 and math.floor(World.time * 20) % 2 == 0) and 0.4 or 1
     lg.setColor(1, 1, 1, blink)
     player.draw()
 
+    for _, e in ipairs(World.enemies) do
+        if e.y > player.y then drawEnemy(e) end
+    end
+
     for _, p in ipairs(orbPositions()) do
-        lg.setColor(1, 0.65, 0.2)
-        lg.circle("fill", p.x, p.y, 10)
-        lg.setColor(1, 0.95, 0.6)
-        lg.circle("fill", p.x, p.y, 5)
+        lg.setColor(1, 1, 1)
+        frame(A.orb, math.floor(World.time * 10), p.x, p.y, 0, 2.5)
     end
 
     for _, s in ipairs(World.shots) do
-        lg.setColor(0.6, 0.9, 1)
-        lg.circle("fill", s.x, s.y, 6)
         lg.setColor(1, 1, 1)
-        lg.circle("fill", s.x, s.y, 3)
+        frame(A.bolt, math.floor(World.time * 20), s.x, s.y, s.ang, 2)
+    end
+
+    for _, p in ipairs(World.parts) do
+        local c = p.color
+        lg.setColor(c[1], c[2], c[3], math.min(1, p.t * 3))
+        lg.rectangle("fill", p.x, p.y, p.size, p.size)
     end
 
     for _, r in ipairs(World.rings) do
@@ -532,6 +651,8 @@ function World.draw(font)
 
     lg.pop()
 
+    lg.setColor(1, 1, 1, 0.9)
+    lg.draw(A.vignette, 0, 0, 0, W / A.vignette:getWidth(), H / A.vignette:getHeight())
     lg.setColor(1, 1, 1)
     drawHud(font)
     if World.choices then drawChoices(font) end

@@ -53,6 +53,7 @@ function Game.loadAssets()
 
     player.load(playerSprites, animations)
     World = require('src/World')
+    World.loadAssets()
     World.reset()
 end
 
