@@ -19,44 +19,47 @@ function Game.loadAssets()
     anim8 = require 'libraries/anim8/anim8'
     require('objects/Player')  
 
-    local playerSprites = {
-        idle = love.graphics.newImage("sprites/player/idle.png"),
-        walk = love.graphics.newImage("sprites/player/walk.png"),
-        run  = love.graphics.newImage("sprites/player/run.png"),
-        jump = love.graphics.newImage("sprites/player/jump.png")
-    }
+    local function buildSet(id)
+        local dir = "sprites/player/" .. id .. "/"
+        local sprites = {
+            idle = love.graphics.newImage(dir .. "idle.png"),
+            walk = love.graphics.newImage(dir .. "walk.png"),
+            run  = love.graphics.newImage(dir .. "run.png"),
+            jump = love.graphics.newImage(dir .. "jump.png"),
+        }
+        for _, sheet in pairs(sprites) do sheet:setFilter("nearest", "nearest") end
 
-    for _, sheet in pairs(playerSprites) do
-        sheet:setFilter("nearest", "nearest")
+        local function grid(img) return anim8.newGrid(80, 80, img:getWidth(), img:getHeight()) end
+        local idleGrid, walkGrid = grid(sprites.idle), grid(sprites.walk)
+        local runGrid, jumpGrid = grid(sprites.run), grid(sprites.jump)
+
+        local anims = {
+            side        = anim8.newAnimation(idleGrid('1-4', 1), 0.2),
+            down        = anim8.newAnimation(idleGrid('1-4', 2), 0.2),
+            up          = anim8.newAnimation(idleGrid('1-4', 3), 0.2),
+
+            sideWalking = anim8.newAnimation(walkGrid('1-8', 1), 0.1),
+            downWalking = anim8.newAnimation(walkGrid('1-8', 2), 0.1),
+            upWalking   = anim8.newAnimation(walkGrid('1-8', 3), 0.1),
+
+            sideRunning = anim8.newAnimation(runGrid('1-8', 1), 0.07),
+            downRunning = anim8.newAnimation(runGrid('1-8', 2), 0.07),
+            upRunning   = anim8.newAnimation(runGrid('1-8', 3), 0.07),
+
+            sideJump    = anim8.newAnimation(jumpGrid('1-6', 1), 0.09),
+            downJump    = anim8.newAnimation(jumpGrid('1-6', 2), 0.09),
+            upJump      = anim8.newAnimation(jumpGrid('1-6', 3), 0.09),
+        }
+        return { sprites = sprites, anims = anims }
     end
 
-    local idleGrid = anim8.newGrid(80, 80, playerSprites.idle:getWidth(), playerSprites.idle:getHeight())
-    local walkGrid = anim8.newGrid(80, 80, playerSprites.walk:getWidth(), playerSprites.walk:getHeight())
-    local runGrid  = anim8.newGrid(80, 80, playerSprites.run:getWidth(),  playerSprites.run:getHeight())
-    local jumpGrid = anim8.newGrid(80, 80, playerSprites.jump:getWidth(), playerSprites.jump:getHeight())
-
-    local animations = {
-        side        = anim8.newAnimation(idleGrid('1-4', 1), 0.2),
-        down        = anim8.newAnimation(idleGrid('1-4', 2), 0.2),
-        up          = anim8.newAnimation(idleGrid('1-4', 3), 0.2),
-
-        sideWalking = anim8.newAnimation(walkGrid('1-8', 1), 0.1),
-        downWalking = anim8.newAnimation(walkGrid('1-8', 2), 0.1),
-        upWalking   = anim8.newAnimation(walkGrid('1-8', 3), 0.1),
-
-        sideRunning = anim8.newAnimation(runGrid('1-8', 1), 0.07),
-        downRunning = anim8.newAnimation(runGrid('1-8', 2), 0.07),
-        upRunning   = anim8.newAnimation(runGrid('1-8', 3), 0.07),
-
-        sideJump    = anim8.newAnimation(jumpGrid('1-6', 1), 0.09),
-        downJump    = anim8.newAnimation(jumpGrid('1-6', 2), 0.09),
-        upJump      = anim8.newAnimation(jumpGrid('1-6', 3), 0.09),
-    }
-
- 
+    local sets = {}
+    for _, id in ipairs({ "arcane", "pyro", "warden" }) do sets[id] = buildSet(id) end
+    local playerSprites, animations = sets.arcane.sprites, sets.arcane.anims
 
     player.load(playerSprites, animations)
     World = require('src/World')
+    World.sets = sets
     World.loadAssets()
     World.reset()
     Menu = require('src/Menu')

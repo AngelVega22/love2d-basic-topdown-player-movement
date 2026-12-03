@@ -18,9 +18,9 @@ World.CHARS = {
     { id = "arcane",  name = "Arcane",  desc = "Balanced mage. Auto-aims bolts.",
       start = "bolt",  startName = "Magic Bolt",    hp = 100, speed = 1.0,  dmg = 1.0,  tint = { 1, 1, 1 } },
     { id = "pyro",    name = "Pyro",    desc = "Glass cannon. Burns what gets close.",
-      start = "orbit", startName = "Fire Orbs", hp = 85,  speed = 1.05, dmg = 1.15, tint = { 1, 0.7, 0.5 } },
+      start = "orbit", startName = "Fire Orbs", hp = 85,  speed = 1.05, dmg = 1.15, tint = { 1, 1, 1 } },
     { id = "warden",  name = "Warden",  desc = "Slow tank. Shockwaves crush crowds.",
-      start = "nova",  startName = "Nova",          hp = 150, speed = 0.9,  dmg = 1.0,  tint = { 0.65, 0.8, 1 } },
+      start = "nova",  startName = "Nova",          hp = 150, speed = 0.9,  dmg = 1.0,  tint = { 1, 1, 1 } },
 }
 World.cam = { x = 0, y = 0 }
 
@@ -139,6 +139,11 @@ function World.getBest(id) return loadBest(id) end
 function World.reset(char)
     World.char = char or World.char or World.CHARS[1]
     local c = World.char
+    local set = World.sets and World.sets[c.id]
+    if set then
+        player.sprites, player.animations = set.sprites, set.anims
+        player.spriteSheet, player.animation = set.sprites.idle, set.anims.down
+    end
     World.enemies, World.shots, World.gems, World.texts, World.rings = {}, {}, {}, {}, {}
     World.parts = {}
     World.chain, World.chainT = 0, 0
@@ -751,7 +756,7 @@ function World.draw(font, big)
     end
 
     lg.setColor(0, 0, 0, 0.3)
-    lg.ellipse("fill", player.x, player.y + 38, 24, 8)
+    lg.ellipse("fill", player.x, player.y + 31, 19, 6)
     local blink = (player.invuln > 0 and math.floor(World.time * 20) % 2 == 0) and 0.4 or 1
     local tc = World.char.tint
     lg.setColor(tc[1], tc[2], tc[3], blink)

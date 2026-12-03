@@ -442,6 +442,8 @@ def make_music():
 
 
 if __name__ == "__main__":
+    import gen_player
+    gen_player.main()
     make_sprites()
     make_sfx()
     make_music()

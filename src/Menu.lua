@@ -10,7 +10,7 @@ end
 
 function Menu.update(dt)
     Menu.t = Menu.t + dt
-    player.animations.down:update(dt)
+    for _, set in pairs(require('src/World').sets) do set.anims.down:update(dt) end
 end
 
 function Menu.draw(World, font, big)
@@ -39,8 +39,12 @@ function Menu.draw(World, font, big)
         lg.rectangle("line", cx, cy + lift, 280, 390, 10, 10)
         lg.setLineWidth(1)
 
-        lg.setColor(c.tint[1], c.tint[2], c.tint[3])
-        player.animations.down:draw(player.sprites.idle, cx + 140, cy + 100 + lift, 0, 4, 4, 40, 40)
+        lg.setColor(1, 1, 1)
+        local set = World.sets[c.id]
+        lg.setColor(0, 0, 0, 0.3)
+        lg.ellipse("fill", cx + 140, cy + 150 + lift, 36, 9)
+        lg.setColor(1, 1, 1)
+        set.anims.down:draw(set.sprites.idle, cx + 140, cy + 100 + lift, 0, 5, 5, 40, 40)
 
         local lh = font:getHeight() * font:getLineHeight()
         local y = cy + 165 + lift

@@ -111,7 +111,7 @@ end
 
 
 function player.draw()
-    local scale = 4
+    local scale = 3
     player.animation:draw(
         player.spriteSheet,
         player.x,
